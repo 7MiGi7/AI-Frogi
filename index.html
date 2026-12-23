@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#06181a">
+<title>Квен — голосовой братик</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+:root{
+  --bg:#06181a;--bg2:#0a2426;--surf:#0e2c2e;--surf2:#123638;--line:#1d4a4c;
+  --ink:#eaf6ef;--mut:#9db8ae;--acc:#3ce07c;--acc2:#23c8ff;--acc3:#ffc24b;--acc4:#ff5fa8;
+  --danger:#ff6b5e;--ok:#3ce07c;--warn:#ffc24b;--info:#23c8ff;--scrim:rgba(3,10,11,.72);
+}
+body[data-theme="dawn"]{--bg:#190f05;--bg2:#241708;--surf:#2b1c0b;--surf2:#372510;--line:#5a3d18;
+  --ink:#fff3e2;--mut:#c9ab84;--acc:#ffb03a;--acc2:#ff7a45;--acc3:#7ad0ff;--acc4:#ff5fa8;--scrim:rgba(15,8,2,.72)}
+body[data-theme="neon"]{--bg:#0a0714;--bg2:#120b22;--surf:#180f2e;--surf2:#221540;--line:#3a2a63;
+  --ink:#f2ecff;--mut:#a795c9;--acc:#b6ff3a;--acc2:#ff3ea5;--acc3:#38e8ff;--acc4:#ffd23e;--scrim:rgba(6,3,12,.74)}
+html{scrollbar-color:var(--acc) var(--bg2);scrollbar-width:thin}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:linear-gradient(var(--acc),var(--acc2));border-radius:8px;border:2px solid var(--bg2)}
+::-webkit-scrollbar-thumb:hover{background:var(--acc3)}
+body{font-family:Manrope,system-ui,sans-serif;background:var(--bg);color:var(--ink);
+  min-height:100vh;overflow-x:hidden;transition:background .5s,color .5s;padding-bottom:118px}
+body::before{content:"";position:fixed;inset:-20%;z-index:-2;filter:blur(60px);opacity:.5;
+  background:
+   radial-gradient(38% 34% at 18% 22%,color-mix(in srgb,var(--acc) 26%,transparent),transparent 70%),
+   radial-gradient(30% 30% at 82% 16%,color-mix(in srgb,var(--acc2) 22%,transparent),transparent 70%),
+   radial-gradient(34% 30% at 70% 82%,color-mix(in srgb,var(--acc4) 15%,transparent),transparent 70%),
+   radial-gradient(26% 26% at 30% 78%,color-mix(in srgb,var(--acc3) 14%,transparent),transparent 70%);
+  animation:aurora 26s ease-in-out infinite alternate}
+@keyframes aurora{to{transform:rotate(8deg) scale(1.12)}}
+body::after{content:"";position:fixed;inset:0;z-index:50;pointer-events:none;opacity:.06;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+#flies{position:fixed;inset:0;z-index:-1;pointer-events:none}
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;
+  padding:12px 18px;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line)}
+.logo{display:flex;align-items:center;gap:10px;font-family:Unbounded;font-weight:900;font-size:19px;letter-spacing:.5px}
+.logo svg{width:34px;height:34px;filter:drop-shadow(0 0 10px color-mix(in srgb,var(--acc) 60%,transparent))}
+.logo small{font-family:Manrope;font-weight:600;font-size:11px;color:var(--mut);letter-spacing:.4px}
+#pill{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800;
+  padding:7px 13px;border-radius:99px;border:1px solid var(--line);background:var(--surf);color:var(--mut);white-space:nowrap}
+#pill i{width:8px;height:8px;border-radius:50%;background:var(--mut);flex:0 0 8px}
+body[data-mode="wake"] #pill i{background:var(--acc);box-shadow:0 0 10px var(--acc);animation:pulse 1.6s infinite}
+body[data-mode="cmd"] #pill i{background:var(--acc3);box-shadow:0 0 10px var(--acc3);animation:pulse .7s infinite}
+body[data-mode="think"] #pill i{background:var(--info);box-shadow:0 0 10px var(--info);animation:pulse .5s infinite}
+body[data-mode="speak"] #pill i{background:var(--acc4);box-shadow:0 0 10px var(--acc4);animation:pulse .4s infinite}
+body[data-mode="err"] #pill i{background:var(--danger);box-shadow:0 0 10px var(--danger)}
+@keyframes pulse{50%{transform:scale(1.5);opacity:.6}}
+.iconbtn{border:1px solid var(--line);background:var(--surf);color:var(--ink);border-radius:12px;
+  padding:8px 12px;font-size:15px;cursor:pointer;transition:.2s}
+.iconbtn:hover{border-color:var(--acc);transform:translateY(-1px)}
+.iconbtn.off{color:var(--mut)}
+#installBtn{font-weight:800;font-size:12.5px;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#04140c;border:0}
+main{display:grid;grid-template-columns:minmax(340px,460px) 1fr;gap:18px;padding:18px;max-width:1280px;margin:0 auto}
+.card{background:linear-gradient(160deg,var(--surf),var(--bg2));border:1px solid var(--line);border-radius:22px;overflow:hidden}
+#stage{position:relative;padding:18px 18px 8px;display:flex;flex-direction:column;align-items:center}
+#stage h1{font-family:Unbounded;font-weight:700;font-size:clamp(19px,2.4vw,25px);text-align:center;
+  background:linear-gradient(100deg,var(--acc),var(--acc2) 55%,var(--acc4));-webkit-background-clip:text;background-clip:text;color:transparent}
+#stage p.sub{color:var(--mut);font-size:12.5px;text-align:center;margin:6px 0 4px;max-width:340px}
+#frogbox{width:min(100%,360px);aspect-ratio:24/19;position:relative}
+#frogbox svg{width:100%;height:100%;overflow:visible}
+#wave{width:100%;height:56px;display:block}
+#chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:4px 0 14px}
+.chip{border:1px dashed var(--line);background:transparent;color:var(--mut);border-radius:99px;
+  padding:7px 13px;font-size:12px;font-weight:600;cursor:pointer;transition:.2s}
+.chip:hover{color:var(--ink);border-color:var(--acc3);border-style:solid;transform:translateY(-1px)}
+#gbody,.lid,#throat,.rip,#pupils,#bubbles circle{transform-box:fill-box;transform-origin:center}
+#gbody{animation:breathe 3.4s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.025,1.045)}}
+.lid{transform:scaleY(0);transition:transform .09s}
+.blink .lid{transform:scaleY(1)}
+#pupils{transition:transform .35s}
+body[data-mode="cmd"] #pupils{transform:translate(0,-3px)}
+body[data-mode="think"] #pupils{transform:translate(4px,-5px)}
+.rip{opacity:0}
+body[data-mode="wake"] .rip,body[data-mode="cmd"] .rip{animation:rip 2.2s linear infinite}
+.rip:nth-child(2){animation-delay:.7s}.rip:nth-child(3){animation-delay:1.4s}
+@keyframes rip{0%{opacity:.7;transform:scale(.4)}100%{opacity:0;transform:scale(1.5)}}
+#bubbles{opacity:0}
+body[data-mode="think"] #bubbles{opacity:1}
+#bubbles circle{animation:rise 1.6s ease-in infinite}
+#bubbles circle:nth-child(2){animation-delay:.5s}#bubbles circle:nth-child(3){animation-delay:1s}
+@keyframes rise{0%{transform:translateY(0);opacity:0}25%{opacity:.9}100%{transform:translateY(-46px);opacity:0}}
+#chatcard{display:flex;flex-direction:column;min-height:420px}
+#chathead{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+#chathead b{font-family:Unbounded;font-size:14px;font-weight:700}
+#chathead .sp{margin-left:auto;display:flex;gap:8px}
+.mini{border:1px solid var(--line);background:var(--surf2);color:var(--mut);border-radius:9px;padding:6px 10px;font-size:11.5px;font-weight:700;cursor:pointer}
+.mini:hover{color:var(--ink);border-color:var(--acc2)}
+#log{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px;max-height:52vh}
+.m{max-width:86%;padding:11px 14px;border-radius:16px;font-size:14.5px;line-height:1.5;position:relative;animation:pop .25s ease}
+@keyframes pop{from{transform:translateY(6px);opacity:0}}
+.m.u{align-self:flex-end;background:linear-gradient(135deg,color-mix(in srgb,var(--acc2) 30%,var(--surf2)),var(--surf2));border:1px solid color-mix(in srgb,var(--acc2) 40%,var(--line));border-bottom-right-radius:5px}
+.m.a{align-self:flex-start;background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 16%,var(--surf2)),var(--surf2));border:1px solid color-mix(in srgb,var(--acc) 35%,var(--line));border-bottom-left-radius:5px}
+.m.e{align-self:center;background:color-mix(in srgb,var(--danger) 16%,var(--surf));border:1px solid color-mix(in srgb,var(--danger) 45%,var(--line));color:var(--ink);font-size:12.5px;max-width:95%}
+.m .who{display:block;font-size:10px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--mut);margin-bottom:4px}
+.m .cp{position:absolute;top:6px;right:8px;opacity:0;border:0;background:transparent;color:var(--mut);cursor:pointer;font-size:12px}
+.m:hover .cp{opacity:1}
+#composer{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
+#tin{flex:1;background:var(--bg2);border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:11px 13px;font:inherit;font-size:14px;outline:none}
+#tin:focus{border-color:var(--acc2)}
+#send{border:0;border-radius:12px;padding:0 18px;font-weight:800;font-size:14px;cursor:pointer;
+  background:linear-gradient(135deg,var(--acc),var(--acc2));color:#04140c}
+#deck{grid-column:1/-1;padding:16px 18px 20px}
+#deck h2{font-family:Unbounded;font-size:14px;font-weight:700;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+#deck h2 span{color:var(--mut);font-family:Manrope;font-weight:600;font-size:11.5px}
+#grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px 18px;margin-top:12px}
+.ctl{display:flex;flex-direction:column;gap:6px}
+.ctl label{font-size:11px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;color:var(--mut);display:flex;justify-content:space-between}
+.ctl label output{color:var(--acc3);font-weight:800}
+.ctl input[type=text],.ctl input[type=password],.ctl select{
+  background:var(--bg2);border:1px solid var(--line);color:var(--ink);border-radius:11px;padding:9px 11px;font:inherit;font-size:13px;outline:none;width:100%}
+.ctl input:focus,.ctl select:focus{border-color:var(--acc)}
+.ctl input[type=range]{accent-color:var(--acc);height:26px}
+.ctl input[type=color]{width:100%;height:34px;border:1px solid var(--line);border-radius:11px;background:var(--bg2);padding:3px}
+.swrow{display:flex;align-items:center;gap:10px;background:var(--bg2);border:1px solid var(--line);border-radius:11px;padding:9px 11px}
+.sw{position:relative;width:40px;height:22px;flex:0 0 40px}
+.sw input{opacity:0;width:100%;height:100%;position:absolute;cursor:pointer;margin:0}
+.sw i{position:absolute;inset:0;border-radius:99px;background:var(--line);transition:.2s;pointer-events:none}
+.sw i::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--mut);transition:.2s}
+.sw input:checked+i{background:color-mix(in srgb,var(--acc) 55%,var(--line))}
+.sw input:checked+i::after{left:21px;background:var(--acc)}
+.swrow span{font-size:12.5px;font-weight:700}
+#actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.abtn{border:1px solid var(--line);background:var(--surf2);color:var(--ink);border-radius:12px;padding:10px 16px;font-weight:800;font-size:12.5px;cursor:pointer;transition:.2s}
+.abtn:hover{transform:translateY(-1px);border-color:var(--acc3)}
+.abtn.hot{background:linear-gradient(135deg,var(--acc4),var(--acc3));color:#20060f;border:0}
+#dock{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;gap:10px;justify-content:center;align-items:center;
+  padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--scrim) 30%);backdrop-filter:blur(8px)}
+#mic{width:74px;height:74px;border-radius:50%;border:0;cursor:pointer;font-size:28px;position:relative;
+  background:linear-gradient(140deg,var(--acc),var(--acc2));color:#04140c;box-shadow:0 8px 30px color-mix(in srgb,var(--acc) 40%,transparent);transition:.25s}
+#mic.on{animation:mics 1.8s infinite}
+@keyframes mics{50%{box-shadow:0 0 0 16px color-mix(in srgb,var(--acc) 14%,transparent),0 8px 30px color-mix(in srgb,var(--acc) 45%,transparent)}}
+#mic:active{transform:scale(.94)}
+#ptt{border-radius:99px;border:1px solid var(--line);background:var(--surf);color:var(--ink);padding:16px 22px;font-weight:800;font-size:14px;cursor:pointer;user-select:none;touch-action:none}
+#ptt:active{border-color:var(--acc3);color:var(--acc3)}
+#hint{position:fixed;bottom:104px;left:50%;transform:translateX(-50%);font-size:11.5px;color:var(--mut);
+  background:var(--scrim);padding:5px 12px;border-radius:99px;pointer-events:none;white-space:nowrap;z-index:29}
+#toast{position:fixed;top:70px;left:50%;transform:translate(-50%,-16px);z-index:60;opacity:0;pointer-events:none;
+  background:var(--surf2);border:1px solid var(--acc3);color:var(--ink);border-radius:14px;padding:11px 16px;font-size:13px;font-weight:700;transition:.3s;display:flex;gap:12px;align-items:center;max-width:92vw}
+#toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#toast button{border:0;background:var(--acc3);color:#201400;border-radius:8px;padding:6px 12px;font-weight:800;cursor:pointer}
+@media(max-width:900px){
+  main{grid-template-columns:1fr;padding:12px}
+  #log{max-height:38vh}
+  #hint{display:none}
+  header{padding:10px 12px}
+  .logo small{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-theme="pond" data-mode="off">
+<canvas id="flies"></canvas>
+<header>
+  <div class="logo">
+    <svg viewBox="0 0 64 64"><circle cx="32" cy="36" r="24" fill="var(--acc)"/><circle cx="20" cy="18" r="10" fill="var(--acc)"/><circle cx="44" cy="18" r="10" fill="var(--acc)"/><circle cx="20" cy="18" r="5" fill="#08131a"/><circle cx="44" cy="18" r="5" fill="#08131a"/><path d="M22 40q10 8 20 0" stroke="#08131a" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
+    КВЕН<small>голосовой братик</small>
+  </div>
+  <div id="pill"><i></i><span id="pilltxt">выключено</span></div>
+  <button class="iconbtn" id="muteBtn" title="Звук вкл/выкл">🔊</button>
+  <button class="iconbtn" id="installBtn" hidden>Установить</button>
+</header>
+<main>
+  <section class="card" id="stage">
+    <h1>Скажи «братик» — и я здесь</h1>
+    <p class="sub">Слово-активатор меняется в пульте ниже. Работает, пока окно открыто и экран включён.</p>
+    <div id="frogbox">
+      <svg viewBox="0 0 240 190">
+        <g id="rips"><ellipse class="rip" cx="120" cy="168" rx="86" ry="16" fill="none" stroke="var(--acc2)" stroke-width="1.5"/><ellipse class="rip" cx="120" cy="168" rx="86" ry="16" fill="none" stroke="var(--acc)" stroke-width="1.5"/><ellipse class="rip" cx="120" cy="168" rx="86" ry="16" fill="none" stroke="var(--acc3)" stroke-width="1.5"/></g>
+        <ellipse cx="120" cy="170" rx="78" ry="15" fill="color-mix(in srgb,var(--acc) 30%,var(--bg2))" stroke="var(--line)" stroke-width="2"/>
+        <path d="M120 170 L196 164" stroke="var(--bg2)" stroke-width="5"/>
+        <g id="bubbles"><circle cx="168" cy="120" r="4" fill="none" stroke="var(--info)" stroke-width="1.5"/><circle cx="178" cy="128" r="3" fill="none" stroke="var(--info)" stroke-width="1.5"/><circle cx="160" cy="130" r="2.5" fill="none" stroke="var(--info)" stroke-width="1.5"/></g>
+        <g id="gbody">
+          <ellipse cx="66" cy="146" rx="20" ry="12" fill="var(--acc)" stroke="var(--line)" stroke-width="2.5"/>
+          <ellipse cx="174" cy="146" rx="20" ry="12" fill="var(--acc)" stroke="var(--line)" stroke-width="2.5"/>
+          <ellipse cx="120" cy="122" rx="56" ry="44" fill="var(--acc)" stroke="var(--line)" stroke-width="3"/>
+          <ellipse cx="120" cy="136" rx="36" ry="24" fill="color-mix(in srgb,var(--acc3) 34%,white)"/>
+          <ellipse id="throat" cx="120" cy="140" rx="16" ry="10" fill="color-mix(in srgb,var(--acc4) 45%,white)" opacity=".85"/>
+          <ellipse cx="88" cy="150" rx="12" ry="6" fill="var(--acc)" stroke="var(--line)" stroke-width="2"/>
+          <ellipse cx="152" cy="150" rx="12" ry="6" fill="var(--acc)" stroke="var(--line)" stroke-width="2"/>
+          <g id="eyes">
+            <circle cx="94" cy="76" r="20" fill="var(--acc)" stroke="var(--line)" stroke-width="3"/>
+            <circle cx="146" cy="76" r="20" fill="var(--acc)" stroke="var(--line)" stroke-width="3"/>
+            <circle cx="94" cy="76" r="13" fill="#fff"/>
+            <circle cx="146" cy="76" r="13" fill="#fff"/>
+            <g id="pupils"><circle cx="94" cy="76" r="6" fill="#08131a"/><circle cx="146" cy="76" r="6" fill="#08131a"/><circle cx="92" cy="73" r="2" fill="#fff"/><circle cx="144" cy="73" r="2" fill="#fff"/></g>
+            <rect class="lid" x="81" y="63" width="26" height="26" rx="13" fill="var(--acc)"/>
+            <rect class="lid" x="133" y="63" width="26" height="26" rx="13" fill="var(--acc)"/>
+          </g>
+          <circle cx="82" cy="112" r="7" fill="color-mix(in srgb,var(--acc4) 55%,transparent)"/>
+          <circle cx="158" cy="112" r="7" fill="color-mix(in srgb,var(--acc4) 55%,transparent)"/>
+          <circle cx="112" cy="98" r="2" fill="#08131a"/><circle cx="128" cy="98" r="2" fill="#08131a"/>
+          <path id="mouth" d="M98 112 Q120 126 142 112" fill="none" stroke="#08131a" stroke-width="3.5" stroke-linecap="round"/>
+        </g>
+      </svg>
+    </div>
+    <canvas id="wave"></canvas>
+    <div id="chips">
+      <button class="chip">расскажи анекдот</button>
+      <button class="chip">объясни фотосинтез просто</button>
+      <button class="chip">придумай колыбельную про лягушку</button>
+    </div>
+  </section>
+  <section class="card" id="chatcard">
+    <div id="chathead"><b>Диалог</b>
+      <div class="sp"><button class="mini" id="copyAll">копировать всё</button><button class="mini" id="clearBtn">очистить</button></div>
+    </div>
+    <div id="log"></div>
+    <form id="composer">
+      <input id="tin" type="text" placeholder="или напиши вопрос здесь…" autocomplete="off">
+      <button id="send" type="submit">➤</button>
+    </form>
+  </section>
+  <section class="card" id="deck">
+    <h2>Пульт <span>всё применяется сразу</span></h2>
+    <div id="grid">
+      <div class="ctl"><label>Слова-активаторы (через запятую)</label><input type="text" id="cWake"></div>
+      <div class="ctl"><label>Пауза до ответа <output id="oSil"></output></label><input type="range" id="cSil" min="0.8" max="4" step="0.1"></div>
+      <div class="ctl"><label>Голос</label><select id="cVoice"></select></div>
+      <div class="ctl"><label>Скорость речи <output id="oRate"></output></label><input type="range" id="cRate" min="0.6" max="1.6" step="0.05"></div>
+      <div class="ctl"><label>Тон голоса <output id="oPitch"></output></label><input type="range" id="cPitch" min="0.6" max="1.6" step="0.05"></div>
+      <div class="ctl"><label>Провайдер</label><select id="cProv"><option value="openrouter">OpenRouter (просто, без карты)</option><option value="dashscope">Alibaba DashScope</option><option value="custom">Свой адрес</option></select></div>
+      <div class="ctl"><label>Модель</label><input type="text" id="cModel"></div>
+      <div class="ctl"><label>API-ключ</label><input type="password" id="cKey" placeholder="sk-or-…"></div>
+      <div class="ctl" id="urlCtl" hidden><label>Свой URL (chat/completions)</label><input type="text" id="cUrl"></div>
+      <div class="ctl"><label>Тема пруда</label><select id="cTheme"><option value="pond">Ночной пруд</option><option value="dawn">Рассвет</option><option value="neon">Неон</option></select></div>
+      <div class="ctl"><label>Светлячки <output id="oFlies"></output></label><input type="range" id="cFlies" min="0" max="140" step="5"></div>
+      <div class="ctl"><label>Акцент</label><input type="color" id="cAcc"></div>
+      <div class="swrow"><span class="sw"><input type="checkbox" id="cFx"><i></i></span><span>Звуки интерфейса</span></div>
+      <div class="swrow"><span class="sw"><input type="checkbox" id="cAmb"><i></i></span><span>Атмосфера пруда (тише во время разговора)</span></div>
+    </div>
+    <div id="actions">
+      <button class="abtn hot" id="randBtn">🎲 Случайный вайб</button>
+      <button class="abtn" id="resetBtn">Сброс настроек</button>
+      <button class="abtn" id="expBtn">⬇ Экспорт диалога</button>
+    </div>
+  </section>
+</main>
+<div id="hint">пробел — удерживай и говори · «братик, …» — свободные руки</div>
+<div id="dock">
+  <button id="ptt">🎙 Зажми и говори</button>
+  <button id="mic" title="Свободные руки">🐸</button>
+</div>
+<div id="toast"><span id="toastTxt"></span><button id="toastBtn" hidden>Вернуть</button></div>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const DEF={wake:"братик, квен",sil:1.6,rate:1.05,pitch:1,voice:"",prov:"openrouter",
+  model:"qwen/qwen3-30b-a3b:free",key:"",url:"",theme:"pond",flies:60,acc:"#3ce07c",fx:true,amb:false,muted:false};
+const THEME_ACC={pond:"#3ce07c",dawn:"#ffb03a",neon:"#b6ff3a"};
+let S=Object.assign({},DEF,JSON.parse(localStorage.getItem("kven3")||"{}"));
+const save=()=>localStorage.setItem("kven3",JSON.stringify(S));
+const norm=s=>s.toLowerCase().replace(/ё/g,"е");
+function lev(a,b){if(Math.abs(a.length-b.length)>1)return 9;const m=a.length,n=b.length;
+  let prev=Array.from({length:n+1},(_,i)=>i);
+  for(let i=1;i<=m;i++){const cur=[i];for(let j=1;j<=n;j++)cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=cur;}
+  return prev[n];}
+const wakes=()=>S.wake.split(",").map(w=>norm(w.trim())).filter(w=>w.length>2);
+function wakeIndex(tokens){const ws=wakes();
+  for(let i=0;i<tokens.length;i++){const t=norm(tokens[i]).replace(/[.,!?;:]/g,"");
+    for(const w of ws)if(t===w||t.startsWith(w)||(w.length>4&&lev(t,w)<=1))return i;}
+  return -1;}
+/* state */
+let mode="off",enabled=false,sess="",manual=false,lastVoice=0,speaking=false,recOn=false;
+let history=[{role:"system",content:"Ты голосовой ассистент Квен, он же братик. Отвечай по-русски, 2-4 предложения, тепло и разговорно, без markdown, списков и эмодзи — ответ слушают вслух."}];
+let msgs=[];
+const pill=$("#pilltxt");
+function setMode(m,txt){mode=m;document.body.dataset.mode=m;
+  pill.textContent=txt||{off:"выключено",wake:"жду слово-активатор",cmd:"слушаю…",think:"думаю…",speak:"отвечаю…",err:"ошибка"}[m];
+  ambDuck();}
+function toast(t,undo){$("#toastTxt").textContent=t;const b=$("#toastBtn");b.hidden=!undo;
+  b.onclick=undo||null;$("#toast").classList.add("show");clearTimeout(toast._t);
+  toast._t=setTimeout(()=>$("#toast").classList.remove("show"),undo?6000:3200);}
+function renderMsg(m){const d=document.createElement("div");d.className="m "+m.who;
+  const w=document.createElement("span");w.className="who";w.textContent=m.who==="u"?"ты":m.who==="a"?"квен":"ошибка";
+  d.appendChild(w);d.appendChild(document.createTextNode(m.text));
+  if(m.who!=="e"){const cp=document.createElement("button");cp.className="cp";cp.textContent="⧉";
+    cp.onclick=()=>{navigator.clipboard.writeText(m.text);toast("Скопировано");};d.appendChild(cp);}
+  $("#log").appendChild(d);$("#log").scrollTop=1e9;}
+function log(t,c){const m={who:c,text:t};msgs.push(m);renderMsg(m);}
+/* audio out */
+let AC=null,master=null;
+function ac(){if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.connect(AC.destination);}
+  if(AC.state==="suspended")AC.resume();return AC;}
+function blip(f0,f1,dur,type){if(!S.fx||S.muted)return;try{const a=ac(),o=a.createOscillator(),g=a.createGain();
+  o.type=type||"sine";o.frequency.setValueAtTime(f0,a.currentTime);
+  o.frequency.exponentialRampToValueAtTime(f1,a.currentTime+dur);
+  g.gain.setValueAtTime(.16,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+dur);
+  o.connect(g).connect(master);o.start();o.stop(a.currentTime+dur);}catch(e){}}
+const sndWake=()=>{blip(520,880,.14);setTimeout(()=>blip(880,660,.12),120);};
+const sndSend=()=>blip(660,440,.12,"triangle");
+const sndGet=()=>blip(440,720,.16,"triangle");
+let ambNodes=null;
+function ambOn(){if(ambNodes)return;try{const a=ac();const len=a.sampleRate*2,buf=a.createBuffer(1,len,a.sampleRate),d=buf.getChannelData(0);
+  for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+  const src=a.createBufferSource();src.buffer=buf;src.loop=true;
+  const f=a.createBiquadFilter();f.type="lowpass";f.frequency.value=420;
+  const g=a.createGain();g.gain.value=.035;src.connect(f).connect(g).connect(master);src.start();
+  const lfo=a.createOscillator(),lg=a.createGain();lfo.frequency.value=.13;lg.gain.value=.02;
+  lfo.connect(lg).connect(g.gain);lfo.start();ambNodes={src,lfo,g};}catch(e){}}
+function ambOff(){if(!ambNodes)return;try{ambNodes.src.stop();ambNodes.lfo.stop();}catch(e){}ambNodes=null;}
+function ambDuck(){if(ambNodes)ambNodes.g.gain.value=(mode==="cmd"||mode==="think"||mode==="speak")?.006:.035;}
+setInterval(()=>{if(S.amb&&!S.muted&&!document.hidden&&mode==="wake"&&Math.random()<.3)blip(3800+Math.random()*900,3400,.05,"sine");},900);
+/* recognition */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,analyser=null,micStream=null,fft=null;
+if(SR){rec=new SR();rec.lang="ru-RU";rec.continuous=true;rec.interimResults=true;
+  rec.onstart=()=>{recOn=true;};
+  rec.onend=()=>{recOn=false;if(enabled&&!speaking&&mode!=="think"&&!document.hidden)setTimeout(startRec,250);};
+  rec.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed"){enabled=false;$("#mic").classList.remove("on");
+      setMode("err","микрофон запрещён");log("Браузер не дал микрофон. Нажми на замок слева от адреса → Разреши микрофон, обнови страницу.","e");}
+    else if(e.error==="network"){setMode("err","сеть распознавания");}};
+  rec.onresult=e=>{let t="";for(const r of e.results)t+=r[0].transcript+" ";
+    sess=t;lastVoice=Date.now();
+    if(mode==="wake"){const toks=t.trim().split(/\s+/);if(wakeIndex(toks)>=0){manual=false;enterCmd();}}};}
+function startRec(){if(!rec||recOn)return;try{rec.start();}catch(e){}}
+function stopRec(){if(!rec)return;try{rec.stop();}catch(e){}}
+function enterCmd(){setMode("cmd");sndWake();lastVoice=Date.now();}
+function question(){const toks=sess.trim().split(/\s+/);
+  if(manual)return sess.trim();
+  const i=wakeIndex(toks);return i>=0?toks.slice(i+1).join(" ").replace(/^[\s,.!?-]+/,"").trim():"";}
+async function initAnalyser(){if(analyser||!navigator.mediaDevices)return;
+  try{micStream=await navigator.mediaDevices.getUserMedia({audio:true});
+    const a=ac(),src=a.createMediaStreamSource(micStream);analyser=a.createAnalyser();
+    analyser.fftSize=128;analyser.smoothingTimeConstant=.75;src.connect(analyser);
+    fft=new Uint8Array(analyser.frequencyBinCount);}catch(e){analyser=null;}}
+/* pipeline */
+const PROV={openrouter:"https://openrouter.ai/api/v1/chat/completions",
+  dashscope:"https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions"};
+async function ask(q){q=(q||"").trim();if(q.length<2)return;
+  setMode("think");stopRec();sess="";log(q,"u");sndSend();
+  history.push({role:"user",content:q});
+  const url=S.prov==="custom"?S.url:PROV[S.prov];
+  if(!S.key){log("Нужен API-ключ. Проще всего: openrouter.ai → вход через Google → Keys → Create Key, вставь в пульт.","e");
+    setMode("err","нет ключа");rearm();return;}
+  if(!url){log("Укажи свой URL в пульте (заканчивается на /chat/completions).","e");setMode("err");rearm();return;}
+  const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),45000);
+  try{
+    const r=await fetch(url,{method:"POST",signal:ctl.signal,
+      headers:{"Authorization":"Bearer "+S.key,"Content-Type":"application/json"},
+      body:JSON.stringify({model:S.model,messages:[history[0],...history.slice(-9)]})});
+    const j=await r.json();
+    if(j.error)throw new Error(j.error.message||("HTTP "+r.status));
+    const a=((j.choices&&j.choices[0].message.content)||"").replace(/[*_#`>]/g,"").replace(/\s+/g," ").trim();
+    if(!a)throw new Error("пустой ответ модели");
+    history.push({role:"assistant",content:a});log(a,"a");sndGet();speak(a);
+  }catch(e){log("Не получилось: "+(e.name==="AbortError"?"модель думала слишком долго":e.message)+". Проверь ключ и модель в пульте.","e");
+    setMode("err");rearm();}
+  clearTimeout(to);}
+function speak(t){if(S.muted){setMode(enabled?"wake":"off");rearm();return;}
+  speaking=true;setMode("speak");
+  const u=new SpeechSynthesisUtterance(t);u.lang="ru-RU";u.rate=S.rate;u.pitch=S.pitch;
+  const vs=speechSynthesis.getVoices();
+  const v=vs.find(x=>x.name===S.voice)||vs.find(x=>x.lang.startsWith("ru"));if(v)u.voice=v;
+  u.onend=u.onerror=()=>{speaking=false;setMode(enabled?"wake":"off");rearm();};
+  speechSynthesis.cancel();speechSynthesis.speak(u);}
+function rearm(){sess="";manual=false;if(enabled&&!document.hidden){setMode("wake");startRec();}}
+setInterval(()=>{if(mode!=="cmd"||speaking)return;const q=question(),quiet=(Date.now()-lastVoice)/1000;
+  if(q.length>1&&(quiet>S.sil||quiet>30))ask(q);
+  else if(!q&&quiet>7){setMode("wake");sess="";}},250);
+/* controls */
+function bind(id,key,fmt,out){const el=$(id);
+  if(el.type==="checkbox")el.checked=S[key];else el.value=S[key];
+  const show=()=>{if(out)$(out).textContent=fmt?fmt(S[key]):S[key];};show();
+  el.addEventListener("input",()=>{S[key]=el.type==="checkbox"?el.checked:(el.type==="range"?+el.value:el.value);
+    save();show();apply();});}
+bind("#cWake","wake");bind("#cSil","sil",v=>v.toFixed(1)+" с","#oSil");
+bind("#cRate","rate",v=>v.toFixed(2),"#oRate");bind("#cPitch","pitch",v=>v.toFixed(2),"#oPitch");
+bind("#cModel","model");bind("#cKey","key");bind("#cUrl","url");bind("#cTheme","theme");
+bind("#cFlies","flies",v=>v,"#oFlies");bind("#cAcc","acc");bind("#cFx","fx");bind("#cAmb","amb");
+$("#cProv").value=S.prov;
+$("#cProv").addEventListener("change",e=>{S.prov=e.target.value;
+  if(S.prov==="dashscope"&&S.model.includes("/"))S.model="qwen-plus";
+  if(S.prov==="openrouter"&&!S.model.includes("/"))S.model=DEF.model;
+  save();syncUI();apply();});
+$("#cTheme").addEventListener("change",e=>{S.acc=THEME_ACC[e.target.value]||S.acc;save();syncUI();apply();});
+function voices(){const vs=speechSynthesis.getVoices().filter(v=>v.lang.startsWith("ru"));
+  const sel=$("#cVoice");sel.innerHTML="";const o=document.createElement("option");o.value="";o.textContent="Авто (русский)";sel.appendChild(o);
+  vs.forEach(v=>{const op=document.createElement("option");op.value=v.name;op.textContent=v.name;sel.appendChild(op);});
+  sel.value=S.voice;}
+speechSynthesis.onvoiceschanged=voices;voices();
+$("#cVoice").addEventListener("change",e=>{S.voice=e.target.value;save();});
+let PAL={acc:"#3ce07c",acc2:"#23c8ff",acc3:"#ffc24b"};
+function apply(){document.body.dataset.theme=S.theme;
+  document.body.style.setProperty("--acc",S.acc);
+  const cs=getComputedStyle(document.body);
+  PAL={acc:cs.getPropertyValue("--acc").trim(),acc2:cs.getPropertyValue("--acc2").trim(),acc3:cs.getPropertyValue("--acc3").trim()};
+  $("#urlCtl").hidden=S.prov!=="custom";
+  $("#cKey").placeholder=S.prov==="openrouter"?"sk-or-…":"sk-…";
+  $("#muteBtn").textContent=S.muted?"🔇":"";$("#muteBtn").classList.toggle("off",S.muted);
+  if(S.amb&&!S.muted)ambOn();else ambOff();
+  ambDuck();initFlies();}
+$("#muteBtn").onclick=()=>{S.muted=!S.muted;save();if(S.muted){speechSynthesis.cancel();speaking=false;}apply();
+  toast(S.muted?"Звук выключен полностью":"Звук включён");if(!S.muted&&enabled)rearm();};
+$("#resetBtn").onclick=()=>{S=Object.assign({},DEF);save();syncUI();apply();toast("Настройки сброшены");};
+$("#randBtn").onclick=()=>{const th=["pond","dawn","neon"];S.theme=th[Math.floor(Math.random()*3)];
+  S.flies=20+Math.floor(Math.random()*120);S.acc=["#3ce07c","#ffb03a","#b6ff3a","#ff3ea5","#23c8ff"][Math.floor(Math.random()*5)];
+  save();syncUI();apply();blip(300,900,.25,"sawtooth");toast("Вайб перемешан 🎲");};
+function syncUI(){$("#cWake").value=S.wake;$("#cSil").value=S.sil;$("#oSil").textContent=(+S.sil).toFixed(1)+" с";
+  $("#cRate").value=S.rate;$("#oRate").textContent=(+S.rate).toFixed(2);$("#cPitch").value=S.pitch;$("#oPitch").textContent=(+S.pitch).toFixed(2);
+  $("#cModel").value=S.model;$("#cKey").value=S.key;$("#cUrl").value=S.url;$("#cTheme").value=S.theme;
+  $("#cFlies").value=S.flies;$("#oFlies").textContent=S.flies;$("#cAcc").value=S.acc;
+  $("#cFx").checked=S.fx;$("#cAmb").checked=S.amb;$("#cProv").value=S.prov;$("#cVoice").value=S.voice;}
+$("#expBtn").onclick=()=>{const t=msgs.map(m=>(m.who==="u"?"ТЫ: ":m.who==="a"?"КВЕН: ":"ОШИБКА: ")+m.text).join("\n\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:"text/plain"}));
+  a.download="kven-dialog.txt";a.click();toast("Диалог сохранён");};
+$("#copyAll").onclick=()=>{navigator.clipboard.writeText(msgs.map(m=>m.text).join("\n"));toast("Диалог скопирован");};
+let undoBuf=null;
+$("#clearBtn").onclick=()=>{undoBuf=msgs.slice();msgs=[];history=[history[0]];$("#log").innerHTML="";
+  toast("Диалог очищен",()=>{msgs=undoBuf;undoBuf=null;$("#log").innerHTML="";msgs.forEach(renderMsg);
+    $("#toast").classList.remove("show");});};
+/* dock */
+$("#mic").onclick=async()=>{enabled=!enabled;$("#mic").classList.toggle("on",enabled);
+  if(enabled){ac();await initAnalyser();setMode("wake");startRec();toast("Свободные руки: скажи «"+(wakes()[0]||"братик")+"»");}
+  else{stopRec();setMode("off");if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null;analyser=null;}}};
+const ptt=$("#ptt");
+function pttDown(e){e.preventDefault();if(!enabled){enabled=true;$("#mic").classList.add("on");}
+  ac();initAnalyser();manual=true;sess="";enterCmd();startRec();}
+function pttUp(){if(mode==="cmd"){const q=question();if(q.length>1)ask(q);else{setMode("wake");sess="";}}}
+ptt.addEventListener("pointerdown",pttDown);
+ptt.addEventListener("pointerup",pttUp);
+ptt.addEventListener("pointerleave",()=>{if(mode==="cmd"&&manual)pttUp();});
+const typing=()=>/INPUT|SELECT|TEXTAREA|BUTTON/.test(document.activeElement.tagName);
+addEventListener("keydown",e=>{if(e.code==="Space"&&!e.repeat&&!typing()){e.preventDefault();pttDown(e);}});
+addEventListener("keyup",e=>{if(e.code==="Space"&&!typing())pttUp();});
+$("#composer").addEventListener("submit",e=>{e.preventDefault();const v=$("#tin").value;$("#tin").value="";ask(v);});
+document.querySelectorAll(".chip").forEach(c=>c.onclick=()=>ask(c.textContent));
+document.addEventListener("visibilitychange",()=>{if(document.hidden)stopRec();else if(enabled&&!speaking)startRec();});
+/* install */
+let deferred=null;
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;$("#installBtn").hidden=false;});
+$("#installBtn").onclick=async()=>{if(deferred){deferred.prompt();deferred=null;$("#installBtn").hidden=true;}
+  else toast("Меню браузера → «Установить приложение» / «Добавить на главный экран»");};
+if(matchMedia("(display-mode: standalone)").matches)$("#installBtn").hidden=true;
+/* visuals */
+const fc=$("#flies"),fx2=fc.getContext("2d"),wc=$("#wave"),wx=wc.getContext("2d");
+const mouth=$("#mouth"),throat=$("#throat"),eyes=$("#eyes");
+let flies=[],DPR=Math.min(2,devicePixelRatio||1);
+function sizeCanvases(){for(const c of[fc,wc]){const r=c.getBoundingClientRect();
+  c.width=Math.max(1,Math.round(r.width*DPR));c.height=Math.max(1,Math.round(r.height*DPR));}initFlies();}
+function initFlies(){flies=[];for(let i=0;i<S.flies;i++)flies.push({
+  x:Math.random()*fc.width,y:Math.random()*fc.height,r:(1+Math.random()*2.2)*DPR,
+  ph:Math.random()*7,sp:.15+Math.random()*.4});}
+addEventListener("resize",sizeCanvases);sizeCanvases();
+const bars=new Array(48).fill(0);let t0=performance.now();
+function frame(t){requestAnimationFrame(frame);if(document.hidden)return;
+  const dt=Math.min(.1,(t-t0)/1000);t0=t;
+  fx2.clearRect(0,0,fc.width,fc.height);
+  for(const f of flies){f.ph+=dt*f.sp;f.x+=Math.sin(f.ph*.9)*.35*DPR;f.y-=f.sp*DPR*.5;
+    if(f.y<-10)f.y=fc.height+10;if(f.x<-10)f.x=fc.width+10;if(f.x>fc.width+10)f.x=-10;
+    const a=.25+.55*Math.abs(Math.sin(f.ph*1.7));
+    fx2.beginPath();fx2.arc(f.x,f.y,f.r,0,7);fx2.fillStyle=PAL.acc3;fx2.globalAlpha=a;
+    fx2.shadowColor=PAL.acc3;fx2.shadowBlur=10*DPR;fx2.fill();fx2.shadowBlur=0;fx2.globalAlpha=1;}
+  const W=wc.width,H=wc.height;wx.clearRect(0,0,W,H);
+  if(analyser&&fft)analyser.getByteFrequencyData(fft);
+  const env=speaking?Math.max(0,Math.min(1,.5+.5*Math.sin(t*.013)+.25*Math.sin(t*.0071))):0;
+  for(let i=0;i<48;i++){let target;
+    if(analyser&&(mode==="cmd"||mode==="wake"))target=(fft[Math.floor(i*fft.length/48)]||0)/255;
+    else if(mode==="cmd")target=.25+.35*Math.abs(Math.sin(t*.006+i*.4));
+    else if(speaking)target=.2+.7*Math.abs(env*Math.sin(i*.55+t*.02));
+    else if(mode==="think")target=.12+.12*Math.abs(Math.sin(t*.004+i*.3));
+    else target=.05+.04*Math.abs(Math.sin(t*.002+i*.5));
+    bars[i]+=(target-bars[i])*.25;
+    const h=Math.max(2*DPR,bars[i]*H*.92),x=i*(W/48)+2*DPR,w=Math.max(1,W/48-4*DPR);
+    const g=wx.createLinearGradient(0,H,0,H-h);g.addColorStop(0,PAL.acc);g.addColorStop(1,PAL.acc2);
+    wx.fillStyle=g;
+    if(wx.roundRect){wx.beginPath();wx.roundRect(x,H-h,w,h,3*DPR);wx.fill();}
+    else wx.fillRect(x,H-h,w,h);}
+  if(speaking){const e=env;
+    mouth.setAttribute("d","M98 112 Q120 "+(118+e*16)+" 142 112 Q120 "+(112+e*22)+" 98 112");
+    mouth.style.fill="rgba(90,20,45,.85)";
+    throat.setAttribute("ry",10+e*7);}
+  else{mouth.setAttribute("d","M98 112 Q120 126 142 112");mouth.style.fill="none";throat.setAttribute("ry",10);}
+}
+requestAnimationFrame(frame);
+setInterval(()=>{if(Math.random()<.75){eyes.classList.add("blink");setTimeout(()=>eyes.classList.remove("blink"),140);}},3400);
+/* seed */
+log("Привет, братик! Я Квен. Нажми 🐸 внизу и скажи «братик» или «квен» — дальше говори свободно. Можно зажать кнопку и спросить, можно написать. Ключ OpenRouter вставь в пульт — и поехали.","a");
+apply();syncUI();setMode("off");
+if(!SR)log("Этот браузер не умеет распознавать речь голосом — открой в Chrome или Edge. Текстовые вопросы работают везде.","e");
+if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
